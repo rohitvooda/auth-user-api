@@ -1,0 +1,222 @@
+node_modules/.bin/bcrypt:14: trailing whitespace.
+[32m+[m[32melse[m[41m [m
+node_modules/.bin/dotenv:14: trailing whitespace.
+[32m+[m[32melse[m[41m [m
+node_modules/.bin/nodemon:14: trailing whitespace.
+[32m+[m[32melse[m[41m [m
+node_modules/.bin/nodetouch:14: trailing whitespace.
+[32m+[m[32melse[m[41m [m
+node_modules/.bin/semver:14: trailing whitespace.
+[32m+[m[32melse[m[41m [m
+node_modules/bcryptjs/umd/index.js:55: trailing whitespace.
+[32m+[m[41m  [m
+node_modules/bcryptjs/umd/index.js:66: trailing whitespace.
+[32m+[m[41m  [m
+node_modules/braces/lib/stringify.js:32: new blank line at EOF.
+node_modules/chokidar/README.md:304: trailing whitespace.
+[32m+[m[32m>Chowkidar is a transliteration of a Hindi word meaning 'watchman, gatekeeper', चौकीदार. This ultimately comes from Sanskrit _ चतुष्क_ (crossway, quadrangle, consisting-of-four). This word is also used in other languages like Urdu as (چوکیدار) which is widely used in Pakistan and India.[m[41m [m
+node_modules/chokidar/types/index.d.ts:68: trailing whitespace.
+[32m+[m[41m  [m
+node_modules/cookie/LICENSE:24: new blank line at EOF.
+node_modules/cors/README.md:177: trailing whitespace.
+[32m+[m[32m1. **`req`**:[m[41m [m
+node_modules/cors/README.md:180: trailing whitespace.
+[32m+[m[32m2. **`callback(error, corsOptions)`**:[m[41m [m
+node_modules/cors/README.md:225: trailing whitespace.
+[32m+[m[32m    - `"*"` for all domains to be allowed.[m[41m [m
+node_modules/debug/LICENSE:20: new blank line at EOF.
+node_modules/debug/README.md:275: trailing whitespace.
+[32m+[m[32mYou can simply extend debugger[m[41m [m
+node_modules/debug/README.md:305: trailing whitespace.
+[32m+[m[32mprint :[m[41m   [m
+node_modules/debug/README.md:312: trailing whitespace.
+[32m+[m[32mUsage :[m[41m  [m
+node_modules/debug/README.md:313: trailing whitespace.
+[32m+[m[32m`enable(namespaces)`[m[41m  [m
+node_modules/debug/README.md:315: trailing whitespace.
+[32m+[m[41m   [m
+node_modules/debug/README.md:316: trailing whitespace.
+[32m+[m[32mNote that calling `enable()` completely overrides previously set DEBUG variable :[m[41m [m
+node_modules/debug/README.md:359: trailing whitespace.
+[32m+[m[32mDue to the way `debug` detects if the output is a TTY or not, colors are not shown in child processes when `stderr` is piped. A solution is to pass the `DEBUG_COLORS=1` environment variable to the child process.[m[41m  [m
+node_modules/dotenv/README.md:487: trailing whitespace.
+[32m+[m[32mRemove it, [remove git history](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository) and then install the [git pre-commit hook](https://github.com/dotenvx/dotenvx#pre-commit) to prevent this from ever happening again.[m[41m [m
+node_modules/dotenv/README.md:634: trailing whitespace.
+[32m+[m[32mPass in multiple files as an array, and they will be parsed in order and combined with `process.env` (or `option.processEnv`, if set). The first value set for a variable will win, unless the `options.override` flag is set, in which case the last value set will win.  If a value already exists in `process.env` and the `options.override` flag is NOT set, no changes will be made to that value.[m[41m [m
+node_modules/dotenv/README.md:636: trailing whitespace.
+[32m+[m[32m```js[m[41m  [m
+node_modules/dotenv/README.md:686: trailing whitespace.
+[32m+[m[32mOverride any environment variables that have already been set on your machine with values from your .env file(s). If multiple files have been provided in `option.path` the override will also be used as each file is combined with the next. Without `override` being set, the first value wins. With `override` set the last value wins.[m[41m [m
+node_modules/fill-range/README.md:207: trailing whitespace.
+[32m+[m[32m| **Commits** | **Contributor** |[m[41m  [m
+node_modules/fill-range/README.md:208: trailing whitespace.
+[32m+[m[32m| --- | --- |[m[41m  [m
+node_modules/fill-range/README.md:209: trailing whitespace.
+[32m+[m[32m| 116 | [jonschlinkert](https://github.com/jonschlinkert) |[m[41m  [m
+node_modules/fill-range/README.md:210: trailing whitespace.
+[32m+[m[32m| 4   | [paulmillr](https://github.com/paulmillr) |[m[41m  [m
+node_modules/fill-range/README.md:211: trailing whitespace.
+[32m+[m[32m| 2   | [realityking](https://github.com/realityking) |[m[41m  [m
+node_modules/fill-range/README.md:212: trailing whitespace.
+[32m+[m[32m| 2   | [bluelovers](https://github.com/bluelovers) |[m[41m  [m
+node_modules/fill-range/README.md:213: trailing whitespace.
+[32m+[m[32m| 1   | [edorivai](https://github.com/edorivai) |[m[41m  [m
+node_modules/fill-range/README.md:214: trailing whitespace.
+[32m+[m[32m| 1   | [wtgtybhertgeghgtwtg](https://github.com/wtgtybhertgeghgtwtg) |[m[41m  [m
+node_modules/finalhandler/HISTORY.md:10: trailing whitespace.
+[32m+[m[32m  * deps:[m[41m [m
+node_modules/finalhandler/HISTORY.md:28: trailing whitespace.
+[32m+[m[32m  * ignore status message for HTTP/2 (#53)[m[41m [m
+node_modules/function-bind/LICENSE:20: new blank line at EOF.
+node_modules/glob-parent/CHANGELOG.md:110: new blank line at EOF.
+node_modules/iconv-lite/LICENSE:21: new blank line at EOF.
+node_modules/iconv-lite/README.md:9: trailing whitespace.
+[32m+[m[32m* Used in popular projects like [Express.js (body_parser)](https://github.com/expressjs/body-parser),[m[41m [m
+node_modules/iconv-lite/README.md:66: trailing whitespace.
+[32m+[m[32m *  All widespread singlebyte encodings: Windows 125x family, ISO-8859 family,[m[41m [m
+node_modules/iconv-lite/README.md:67: trailing whitespace.
+[32m+[m[32m    IBM/DOS codepages, Macintosh family, KOI8 family, all others supported by iconv library.[m[41m [m
+node_modules/iconv-lite/README.md:79: trailing whitespace.
+[32m+[m[32mComparison with node-iconv module (1000x256kb, on MacBook Pro, Core i5/2.6 GHz, Node v0.12.0).[m[41m [m
+node_modules/iconv-lite/README.md:99: trailing whitespace.
+[32m+[m[32m * Decoding: uses BOM and 'spaces heuristic' to determine input endianness. Default is UTF-16LE, but can be[m[41m [m
+node_modules/iconv-lite/README.md:105: trailing whitespace.
+[32m+[m[32mThis library supports UTF-32LE, UTF-32BE and UTF-32 encodings. Like the UTF-16 encoding above, UTF-32 defaults to UTF-32LE, but uses BOM and 'spaces heuristics' to determine input endianness.[m[41m [m
+node_modules/iconv-lite/README.md:111: trailing whitespace.
+[32m+[m[32mWhen decoding, be sure to supply a Buffer to decode() method, otherwise [bad things usually happen](https://github.com/ashtuchkin/iconv-lite/wiki/Use-Buffers-when-decoding).[m[41m  [m
+node_modules/iconv-lite/README.md:112: trailing whitespace.
+[32m+[m[32mUntranslatable characters are set to � or ?. No transliteration is currently supported.[m[41m  [m
+node_modules/iconv-lite/README.md:113: trailing whitespace.
+[32m+[m[32mNode versions 0.10.31 and 0.11.13 are buggy, don't use them (see [#65](https://github.com/ashtuchkin/iconv-lite/issues/65), [#77](https://github.com/ashtuchkin/iconv-lite/issues/77)).[m[41m  [m
+node_modules/iconv-lite/README.md:122: trailing whitespace.
+[32m+[m[41m    [m
+node_modules/iconv-lite/README.md:126: trailing whitespace.
+[32m+[m[32m# To view test coverage:[m[41m [m
+node_modules/iconv-lite/package.json:60: trailing whitespace.
+[32m+[m[32m        "neostandard": "^0.12.0",[m[41m    [m
+node_modules/inherits/LICENSE:16: new blank line at EOF.
+node_modules/is-glob/README.md:183: trailing whitespace.
+[32m+[m[32m| **Commits** | **Contributor** |[m[41m  [m
+node_modules/is-glob/README.md:184: trailing whitespace.
+[32m+[m[32m| --- | --- |[m[41m  [m
+node_modules/is-glob/README.md:185: trailing whitespace.
+[32m+[m[32m| 47 | [jonschlinkert](https://github.com/jonschlinkert) |[m[41m  [m
+node_modules/is-glob/README.md:186: trailing whitespace.
+[32m+[m[32m| 5  | [doowb](https://github.com/doowb) |[m[41m  [m
+node_modules/is-glob/README.md:187: trailing whitespace.
+[32m+[m[32m| 1  | [phated](https://github.com/phated) |[m[41m  [m
+node_modules/is-glob/README.md:188: trailing whitespace.
+[32m+[m[32m| 1  | [danhper](https://github.com/danhper) |[m[41m  [m
+node_modules/is-glob/README.md:189: trailing whitespace.
+[32m+[m[32m| 1  | [paulmillr](https://github.com/paulmillr) |[m[41m  [m
+node_modules/is-number/README.md:165: trailing whitespace.
+[32m+[m[32m| **Commits** | **Contributor** |[m[41m [m
+node_modules/jsonwebtoken/LICENSE:2: trailing whitespace.
+[32m+[m[41m [m
+node_modules/jsonwebtoken/LICENSE:4: trailing whitespace.
+[32m+[m[41m [m
+node_modules/jsonwebtoken/LICENSE:11: trailing whitespace.
+[32m+[m[41m [m
+node_modules/jsonwebtoken/LICENSE:14: trailing whitespace.
+[32m+[m[41m [m
+node_modules/jsonwebtoken/README.md:31: trailing whitespace.
+[32m+[m[32m`payload` could be an object literal, buffer or string representing valid JSON.[m[41m [m
+node_modules/jsonwebtoken/README.md:43: trailing whitespace.
+[32m+[m[32m* `expiresIn`: expressed in seconds or a string describing a time span [vercel/ms](https://github.com/vercel/ms).[m[41m [m
+node_modules/jsonwebtoken/README.md:45: trailing whitespace.
+[32m+[m[32m* `notBefore`: expressed in seconds or a string describing a time span [vercel/ms](https://github.com/vercel/ms).[m[41m [m
+node_modules/jsonwebtoken/README.md:144: trailing whitespace.
+[32m+[m[32m* `algorithms`: List of strings with the names of the allowed algorithms. For instance, `["HS256", "HS384"]`.[m[41m [m
+node_modules/jsonwebtoken/README.md:150: trailing whitespace.
+[32m+[m[32m* `audience`: if you want to check audience (`aud`), provide a value here. The audience can be checked against a string, a regular expression or a list of strings and/or regular expressions.[m[41m [m
+node_modules/jsonwebtoken/README.md:159: trailing whitespace.
+[32m+[m[32m* `maxAge`: the maximum allowed age for tokens to still be valid. It is expressed in seconds or a string describing a time span [vercel/ms](https://github.com/vercel/ms).[m[41m [m
+node_modules/jwa/LICENSE:3: trailing whitespace.
+[32m+[m[32mPermission is hereby granted, free of charge, to any person obtaining a copy[m[41m [m
+node_modules/jwa/LICENSE:4: trailing whitespace.
+[32m+[m[32mof this software and associated documentation files (the "Software"), to deal in[m[41m [m
+node_modules/jwa/LICENSE:5: trailing whitespace.
+[32m+[m[32mthe Software without restriction, including without limitation the rights to use,[m[41m [m
+node_modules/jwa/LICENSE:6: trailing whitespace.
+[32m+[m[32mcopy, modify, merge, publish, distribute, sublicense, and/or sell copies of the[m[41m [m
+node_modules/jwa/LICENSE:7: trailing whitespace.
+[32m+[m[32mSoftware, and to permit persons to whom the Software is furnished to do so,[m[41m [m
+node_modules/jwa/LICENSE:10: trailing whitespace.
+[32m+[m[32mThe above copyright notice and this permission notice shall be included in all[m[41m [m
+node_modules/jwa/LICENSE:13: trailing whitespace.
+[32m+[m[32mTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,[m[41m [m
+node_modules/jwa/LICENSE:14: trailing whitespace.
+[32m+[m[32mINCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR[m[41m [m
+node_modules/jws/LICENSE:3: trailing whitespace.
+[32m+[m[32mPermission is hereby granted, free of charge, to any person obtaining a copy[m[41m [m
+node_modules/jws/LICENSE:4: trailing whitespace.
+[32m+[m[32mof this software and associated documentation files (the "Software"), to deal in[m[41m [m
+node_modules/jws/LICENSE:5: trailing whitespace.
+[32m+[m[32mthe Software without restriction, including without limitation the rights to use,[m[41m [m
+node_modules/jws/LICENSE:6: trailing whitespace.
+[32m+[m[32mcopy, modify, merge, publish, distribute, sublicense, and/or sell copies of the[m[41m [m
+node_modules/jws/LICENSE:7: trailing whitespace.
+[32m+[m[32mSoftware, and to permit persons to whom the Software is furnished to do so,[m[41m [m
+node_modules/jws/LICENSE:10: trailing whitespace.
+[32m+[m[32mThe above copyright notice and this permission notice shall be included in all[m[41m [m
+node_modules/jws/LICENSE:13: trailing whitespace.
+[32m+[m[32mTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,[m[41m [m
+node_modules/jws/LICENSE:14: trailing whitespace.
+[32m+[m[32mINCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR[m[41m [m
+node_modules/math-intrinsics/isFinite.js:12: new blank line at EOF.
+node_modules/mime-types/HISTORY.md:4: trailing whitespace.
+[32m+[m[32m* Fix: update JSDoc to reflect that functions return only `false` or `string`, not `boolean|string`.[m[41m [m
+node_modules/minimatch/README.md:12: trailing whitespace.
+[32m+[m[32m> [!WARNING][m[41m  [m
+node_modules/minimatch/README.md:31: trailing whitespace.
+[32m+[m[32m> [!WARNING][m[41m  [m
+node_modules/minimatch/dist/commonjs/ast.js:653: trailing whitespace.
+[32m+[m[32m                        const needNoTrav =[m[41m [m
+node_modules/minimatch/dist/commonjs/index.js:776: trailing whitespace.
+[32m+[m[32m    #matchGlobStarBodySections(file,[m[41m [m
+node_modules/minimatch/dist/esm/ast.js:650: trailing whitespace.
+[32m+[m[32m                        const needNoTrav =[m[41m [m
+node_modules/minimatch/dist/esm/index.js:767: trailing whitespace.
+[32m+[m[32m    #matchGlobStarBodySections(file,[m[41m [m
+node_modules/nodemon/lib/cli/parse.js:230: new blank line at EOF.
+node_modules/nodemon/lib/nodemon.js:27: trailing whitespace.
+[32m+[m[41m  [m
+node_modules/nodemon/lib/nodemon.js:317: new blank line at EOF.
+node_modules/nodemon/lib/rules/parse.js:43: new blank line at EOF.
+node_modules/normalize-path/README.md:20: trailing whitespace.
+[32m+[m[32mconsole.log(normalize('\\foo\\bar\\baz\\'));[m[41m [m
+node_modules/normalize-path/README.md:27: trailing whitespace.
+[32m+[m[32mconsole.log(normalize('\\\\?\\UNC\\Server01\\user\\docs\\Letter.txt'));[m[41m [m
+node_modules/normalize-path/README.md:30: trailing whitespace.
+[32m+[m[32mconsole.log(normalize('\\\\.\\CdRomX'));[m[41m [m
+node_modules/normalize-path/README.md:39: trailing whitespace.
+[32m+[m[32mconsole.log(normalize('.//foo//bar///////baz/'));[m[41m [m
+node_modules/normalize-path/README.md:107: trailing whitespace.
+[32m+[m[32m| **Commits** | **Contributor** |[m[41m [m
+node_modules/raw-body/package.json:24: trailing whitespace.
+[32m+[m[32m    "neostandard": "^0.12.0",[m[41m [m
+node_modules/semver/README.md:436: trailing whitespace.
+[32m+[m[32m* `inc(v, releaseType, options, identifier, identifierBase)`:[m[41m [m
+node_modules/semver/README.md:494: trailing whitespace.
+[32m+[m[32m* `sort(versions)`: Returns a sorted array of versions based on the `compareBuild`[m[41m [m
+node_modules/semver/README.md:680: new blank line at EOF.
+node_modules/to-regex-range/README.md:278: trailing whitespace.
+[32m+[m[32m| **Commits** | **Contributor** |[m[41m  [m
+node_modules/to-regex-range/README.md:279: trailing whitespace.
+[32m+[m[32m| --- | --- |[m[41m  [m
+node_modules/to-regex-range/README.md:280: trailing whitespace.
+[32m+[m[32m| 63 | [jonschlinkert](https://github.com/jonschlinkert) |[m[41m  [m
+node_modules/to-regex-range/README.md:281: trailing whitespace.
+[32m+[m[32m| 3  | [doowb](https://github.com/doowb) |[m[41m  [m
+node_modules/to-regex-range/README.md:282: trailing whitespace.
+[32m+[m[32m| 2  | [realityking](https://github.com/realityking) |[m[41m  [m
+node_modules/undefsafe/.jshintrc:16: new blank line at EOF.
+node_modules/vary/README.md:15: trailing whitespace.
+[32m+[m[32m[`npm install` command](https://docs.npmjs.com/getting-started/installing-npm-packages-locally):[m[41m [m
+node_modules/zod/locales/package.json:1: trailing whitespace.
+[32m+[m[32m{[m[41m [m
+node_modules/zod/mini/package.json:1: trailing whitespace.
+[32m+[m[32m{[m[41m [m
+node_modules/zod/src/v4/classic/tests/continuability.test.ts:5: trailing whitespace.
+[32m+[m[32m  /**[m[41m [m
+node_modules/zod/v3/package.js
