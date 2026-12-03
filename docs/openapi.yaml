@@ -1,0 +1,218 @@
+openapi: 3.1.0
+info:
+  title: Authentication & User Management API
+  version: 1.0.0
+  description: REST API for account registration, authentication, sessions, user profiles, and administration.
+servers:
+  - url: http://localhost:5000
+tags:
+  - name: Auth
+  - name: Users
+  - name: Admin
+paths:
+  /:
+    get:
+      summary: API liveness
+      responses:
+        '200': { description: API process is running }
+  /api/health:
+    get:
+      summary: Process health
+      responses:
+        '200': { description: API process is healthy }
+  /api/ready:
+    get:
+      summary: Database readiness
+      responses:
+        '200': { description: PostgreSQL is reachable }
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register an account and send an email verification link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 255 }
+                password: { type: string, minLength: 8, description: Maximum 72 UTF-8 bytes for bcrypt }
+      responses:
+        '201': { description: Account created; verify email before login }
+        '400': { description: Validation failed }
+        '409': { description: Email is already registered }
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in with a verified account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Access JWT in JSON and HttpOnly refresh cookie in Set-Cookie
+          headers:
+            Set-Cookie: { schema: { type: string }, description: HttpOnly refresh_token cookie }
+        '401': { description: Invalid credentials }
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate the refresh session and issue a new access JWT
+      responses:
+        '200': { description: Access token rotated; refresh cookie replaced }
+        '401': { description: Refresh token invalid, expired, or reused }
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Revoke the current refresh session
+      responses:
+        '200': { description: Session revoked and cookie cleared }
+        '401': { description: Missing or invalid access token }
+  /api/auth/logout-all:
+    post:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Revoke all refresh sessions for the current user
+      responses:
+        '200': { description: Sessions revoked }
+        '401': { description: Missing or invalid access token }
+  /api/auth/verify-email:
+    post:
+      tags: [Auth]
+      summary: Consume an email verification token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties: { token: { type: string } }
+      responses:
+        '200': { description: Email verified }
+        '400': { description: Token is invalid, expired, or already used }
+  /api/auth/resend-verification:
+    post:
+      tags: [Auth]
+      summary: Request another verification email
+      responses:
+        '202': { description: Generic response to prevent account enumeration }
+  /api/auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Request a password reset link
+      responses:
+        '202': { description: Generic response to prevent account enumeration }
+  /api/auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Set a new password using a one time token
+      responses:
+        '200': { description: Password changed and refresh sessions revoked }
+        '400': { description: Token invalid, expired, or used }
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Current authenticated user
+      responses:
+        '200': { description: Safe user profile }
+        '401': { description: Missing or invalid access token }
+  /api/users/me:
+    get:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Read own profile
+      responses:
+        '200': { description: Safe user profile }
+    patch:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Update own name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties: { name: { type: string, minLength: 2, maxLength: 100 } }
+      responses:
+        '200': { description: Profile updated }
+        '400': { description: Validation failed or restricted fields supplied }
+    delete:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Permanently delete own account after password confirmation
+      responses:
+        '200': { description: Account deleted }
+        '401': { description: Password is incorrect }
+  /api/users/me/password:
+    patch:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Change password after validating the current password
+      responses:
+        '200': { description: Password changed and sessions revoked }
+        '401': { description: Current password is incorrect }
+  /api/admin/users:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Search and paginate users
+      parameters:
+        - { in: query, name: page, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { in: query, name: search, schema: { type: string } }
+        - { in: query, name: role, schema: { type: string, enum: [USER, ADMIN] } }
+        - { in: query, name: sort, schema: { type: string, enum: [createdAt, name, email] } }
+        - { in: query, name: order, schema: { type: string, enum: [asc, desc] } }
+      responses:
+        '200': { description: Paginated users }
+        '403': { description: Admin role required }
+  /api/admin/users/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve user by ID
+      responses:
+        '200': { description: Safe user record }
+        '403': { description: Admin role required }
+        '404': { description: User not found }
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Update allowed user fields
+      responses:
+        '200': { description: User updated }
+        '403': { description: Admin role required }
+    delete:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Permanently delete another account
+      responses:
+        '200': { description: User deleted }
+        '400': { description: Admin cannot delete own account here }
+        '403': { description: Admin role required }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
