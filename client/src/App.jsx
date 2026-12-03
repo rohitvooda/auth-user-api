@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { io } from "socket.io-client";
+import { useCallback, useEffect, useState } from "react";
 
-const API = "/api";
-const tokenKey = "chirp.accessToken";
+const TOKEN_KEY = "auth-api.access-token";
 
-async function request(path, { token, ...options } = {}) {
-  const response = await fetch(`${API}${path}`, {
+async function api(path, { token, ...options } = {}) {
+  const response = await fetch(`/api${path}`, {
     ...options,
     credentials: "include",
     headers: {
@@ -14,61 +12,70 @@ async function request(path, { token, ...options } = {}) {
       ...options.headers,
     },
   });
-  const body = await response.json().catch(() => ({}));
+  const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(body.message || "Something went wrong");
+    const error = new Error(payload.message || "The request could not be completed");
     error.status = response.status;
     throw error;
   }
-  return body.data;
+  return payload;
 }
 
-const refreshAccessToken = () => request("/auth/refresh", { method: "POST", body: "{}" });
+const send = (method, data, token) => ({ method, body: JSON.stringify(data), token });
 
-function initials(name = "") {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
+function Field({ label, ...props }) {
+  return <label className="field"><span>{label}</span><input {...props} /></label>;
 }
 
-function formatTime(value) {
-  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(value));
-}
-
-function AuthScreen({ onAuthenticated, initialNotice = "", resetToken = null }) {
-  const [mode, setMode] = useState(resetToken ? "reset" : "login");
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [busy, setBusy] = useState(false);
+function AuthPage({ onLogin, notice: appNotice = "", emailToken = null, resetToken = null }) {
+  const [mode, setMode] = useState(resetToken ? "reset" : emailToken ? "verify" : "login");
+  const [form, setForm] = useState({ name: "", email: "", password: "", token: emailToken || resetToken || "" });
+  const [notice, setNotice] = useState(appNotice);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(initialNotice);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (resetToken) {
+      setMode("reset");
+      setForm((current) => ({ ...current, token: resetToken }));
+    } else if (emailToken) {
+      setMode("verify");
+      setForm((current) => ({ ...current, token: emailToken }));
+    }
+  }, [emailToken, resetToken]);
 
   const submit = async (event) => {
     event.preventDefault();
-    setError("");
     setBusy(true);
+    setError("");
+    setNotice("");
     try {
-      if (mode === "login" && !form.email) throw new Error("Enter your email first");
-      const payload = mode === "register"
-        ? { name: form.name, email: form.email, password: form.password }
-        : mode === "reset"
-          ? { token: resetToken, password: form.password }
-          : { email: form.email, password: form.password };
-      const endpoint = mode === "reset" ? "reset-password" : mode;
-      const result = await request(`/auth/${endpoint}`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
       if (mode === "register") {
-        setNotice(result.message || "Check your email for a verification link before signing in.");
+        const result = await api("/auth/register", send("POST", {
+          name: form.name,
+          email: form.email,
+          password: form.password,
+        }));
+        setForm((current) => ({ ...current, password: "" }));
+        setMode("verify");
+        setNotice(`${result.message || "Account created."} The local API prints the verification link in its server terminal.`);
+      } else if (mode === "verify") {
+        await api("/auth/verify-email", send("POST", { token: form.token }));
         setMode("login");
-        return;
-      }
-      if (mode === "reset") {
+        setNotice("Email verified. Sign in to continue.");
+      } else if (mode === "forgot") {
+        const result = await api("/auth/forgot-password", send("POST", { email: form.email }));
+        setMode("reset");
+        setNotice(`${result.message} In local development, copy the reset token from the API terminal.`);
+      } else if (mode === "reset") {
+        await api("/auth/reset-password", send("POST", { token: form.token, password: form.password }));
+        setForm((current) => ({ ...current, password: "", token: "" }));
+        setMode("login");
         setNotice("Password reset. Sign in with your new password.");
-        setMode("login");
-        setForm({ ...form, password: "" });
-        return;
+      } else {
+        const result = await api("/auth/login", send("POST", { email: form.email, password: form.password }));
+        onLogin(result.data.user, result.data.token);
       }
-      sessionStorage.setItem(tokenKey, result.token);
-      onAuthenticated(result.user, result.token);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -76,364 +83,256 @@ function AuthScreen({ onAuthenticated, initialNotice = "", resetToken = null }) 
     }
   };
 
+  const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+  const titles = {
+    login: ["Welcome back", "Sign in to your account."],
+    register: ["Create an account", "Set up an account for your application."],
+    verify: ["Verify your email", "Paste the one time token from the local API terminal."],
+    forgot: ["Recover your account", "We’ll send a one time reset link if the account exists."],
+    reset: ["Choose a new password", "Use the one time token from your reset link."],
+  };
+
   return (
-    <main className="auth-page">
+    <main className="auth-layout">
       <section className="auth-story">
-        <a className="brand brand-light" href="#home"><span className="brand-mark">c</span> chirp</a>
-        <div className="story-copy">
-          <div className="eyebrow light-eyebrow"><span className="eyebrow-dot" /> YOUR PEOPLE, RIGHT HERE</div>
-          <h1>Good conversations<br />make good days.</h1>
-          <p>A quieter, more personal place to catch up. Your messages, delivered as they happen.</p>
-          <div className="story-note"><span className="note-stars">✳</span><span>Made for the moments between meetings.</span></div>
+        <a className="brand brand-light" href="/" aria-label="Auth API home"><span className="brand-icon">A</span><span>account<span className="brand-muted">.api</span></span></a>
+        <div className="story-center">
+          <div className="eyebrow"><i /> IDENTITY INFRASTRUCTURE</div>
+          <h1>One secure place<br />for every account.</h1>
+          <p>A reusable authentication service for the applications your business depends on.</p>
+          <div className="story-points"><span><b>01</b> Secure sign in</span><span><b>02</b> User management</span><span><b>03</b> Admin access</span></div>
         </div>
-        <div className="story-footer">PRIVATE BY DEFAULT <span>·</span> REAL TIME BY DESIGN</div>
-        <div className="story-orbit orbit-one" /><div className="story-orbit orbit-two" />
+        <div className="story-foot"><span>NODE.JS</span><span>POSTGRESQL</span><span>JWT AUTH</span></div>
+        <div className="story-grid" />
       </section>
 
-      <section className="auth-panel">
-        <div className="auth-topline"><span>WELCOME {mode === "login" ? "BACK" : "ABOARD"}</span><span className="secure-label"><span>●</span> PRIVATE SESSION</span></div>
-        <div className="auth-form-wrap">
-          <div className="auth-kicker">{mode === "login" ? "YOUR SPACE IS READY" : mode === "reset" ? "CHOOSE A NEW PASSWORD" : "LET’S GET YOU SET UP"}</div>
-          <h2>{mode === "login" ? "Sign in" : mode === "reset" ? "Reset password" : "Create your account"}</h2>
-          <p className="auth-subtitle">{mode === "login" ? "Pick up right where you left off." : mode === "reset" ? "Choose a new password for your account." : "A few details, then you’re in."}</p>
-          {notice && <div className="auth-notice" role="status">{notice}</div>}
-          <form className="auth-form" onSubmit={submit}>
-            {mode === "register" && (
-              <label>Full name<input autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Alex Morgan" required minLength={2} maxLength={100} /></label>
-            )}
-            {mode !== "reset" && <label>Email address<input autoComplete="email" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="you@example.com" required /></label>}
-            <label>Password<input autoComplete={mode === "login" ? "current-password" : "new-password"} type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder={mode === "login" ? "Your password" : "At least 8 characters"} required minLength={mode === "register" || mode === "reset" ? 8 : 1} maxLength={72} /></label>
-            {error && <div className="form-error" role="alert">{error}</div>}
-            {mode === "login" && <button className="forgot-password" type="button" disabled={busy} onClick={async () => { setError(""); setBusy(true); try { const result = await request("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email: form.email }) }); setNotice(result.message); } catch (requestError) { setError(requestError.message); } finally { setBusy(false); } }}>Forgot password?</button>}
-            <button className="button button-primary auth-submit" disabled={busy} type="submit">{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "reset" ? "Save new password" : "Create account"}<span aria-hidden="true">↗</span></button>
+      <section className="auth-side">
+        <div className="auth-top"><span>AUTHENTICATION API</span><a href="/api/docs/" target="_blank" rel="noreferrer">API docs ↗</a></div>
+        <div className="auth-box">
+          <div className="form-eyebrow">ACCOUNT ACCESS</div>
+          <h2>{titles[mode][0]}</h2>
+          <p className="form-intro">{titles[mode][1]}</p>
+          {appNotice && <div className="notice">{appNotice}</div>}
+          {notice && <div className="notice" role="status">{notice}</div>}
+          {error && <div className="error-box" role="alert">{error}</div>}
+
+          <form className="form-grid" onSubmit={submit}>
+            {mode === "register" && <Field label="Full name" autoComplete="name" value={form.name} onChange={update("name")} minLength={2} maxLength={100} placeholder="Alex Morgan" required />}
+            {(mode === "login" || mode === "register" || mode === "forgot") && <Field label="Email address" autoComplete="email" type="email" value={form.email} onChange={update("email")} placeholder="you@company.com" required />}
+            {(mode === "login" || mode === "register" || mode === "reset") && <Field label={mode === "reset" ? "New password" : "Password"} autoComplete={mode === "login" ? "current-password" : "new-password"} type="password" value={form.password} onChange={update("password")} minLength={mode === "login" ? 1 : 8} maxLength={72} placeholder={mode === "login" ? "Enter your password" : "At least 8 characters"} required />}
+            {(mode === "verify" || mode === "reset") && <Field label="One time token" value={form.token} onChange={update("token")} placeholder="Paste the token from the API terminal" required />}
+            <button className="primary-button" disabled={busy} type="submit">{busy ? "Working…" : mode === "login" ? "Sign in" : mode === "register" ? "Create account" : mode === "verify" ? "Verify email" : mode === "forgot" ? "Send reset link" : "Save new password"}<span>→</span></button>
           </form>
-          {mode !== "reset" && <div className="auth-switch">{mode === "login" ? "New to chirp?" : "Already have an account?"}<button type="button" onClick={() => { setError(""); setNotice(""); setMode(mode === "login" ? "register" : "login"); }}> {mode === "login" ? "Create an account" : "Sign in"}</button></div>}
+
+          {mode === "login" && <div className="auth-links"><button onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}>Forgot password?</button><button onClick={() => { setMode("verify"); setError(""); setNotice(""); }}>Verify email</button></div>}
+          {mode === "register" && <div className="auth-links"><button onClick={() => { setMode("verify"); setError(""); }}>Already registered? Verify email</button></div>}
+          {mode !== "login" && <div className="back-link"><button onClick={() => { setMode("login"); setError(""); setNotice(""); }}>← Back to sign in</button></div>}
         </div>
-        <div className="auth-legal">By continuing, you agree to keep the conversation kind and private.</div>
+        <div className="auth-bottom"><span>Local development console</span><span>Protected by account sessions</span></div>
       </section>
     </main>
   );
 }
 
-function ChatApp({ user, token, onLogout, onTokenRefresh }) {
-  const [conversations, setConversations] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [nextBefore, setNextBefore] = useState(null);
-  const [people, setPeople] = useState([]);
-  const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState("");
-  const [onlineUsers, setOnlineUsers] = useState(() => new Set());
-  const [typingUser, setTypingUser] = useState(null);
-  const [socketStatus, setSocketStatus] = useState("connecting");
-  const [busy, setBusy] = useState(false);
+function Dashboard({ user, token, onUserUpdated, onLogout }) {
+  const [page, setPage] = useState("overview");
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const socketRef = useRef(null);
-  const typingTimer = useRef(null);
-  const messagesEnd = useRef(null);
-  const selectedRef = useRef(selected);
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState(user.name);
+  const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "" });
 
-  const selectedId = selected?.id;
-  const partnerOnline = selected ? onlineUsers.has(selected.participant.id) : false;
-
-  useEffect(() => { selectedRef.current = selected; }, [selected]);
-
-  const refreshConversations = useCallback(async () => {
-    const data = await request("/chat/conversations", { token });
-    setConversations(data.conversations);
-    return data.conversations;
-  }, [token]);
-
-  useEffect(() => {
-    let active = true;
-    request("/chat/conversations", { token })
-      .then((data) => {
-        if (!active) return;
-        setConversations(data.conversations);
-        if (data.conversations.length) setSelected(data.conversations[0]);
-      })
-      .catch((requestError) => setError(requestError.message));
-    return () => { active = false; };
-  }, [token]);
-
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(() => {
-      request(`/chat/users?q=${encodeURIComponent(search)}`, { token })
-        .then((data) => { if (active) setPeople(data.users); })
-        .catch(() => { if (active) setPeople([]); });
-    }, 180);
-    return () => { active = false; clearTimeout(timer); };
-  }, [search, token]);
-
-  useEffect(() => {
-    const socket = io({ auth: { token } });
-    socketRef.current = socket;
-    socket.on("connect", () => setSocketStatus("connected"));
-    socket.on("disconnect", () => setSocketStatus("connecting"));
-    socket.on("connect_error", (socketError) => {
-      setSocketStatus("offline");
-      if (/token|auth/i.test(socketError.message)) onLogout();
-    });
-    socket.on("auth:expired", async () => {
-      try {
-        const session = await refreshAccessToken();
-        onTokenRefresh(session.token);
-      } catch { onLogout(); }
-    });
-    socket.on("presence:snapshot", (ids) => setOnlineUsers(new Set(ids)));
-    socket.on("presence:online", ({ userId }) => setOnlineUsers((current) => new Set(current).add(userId)));
-    socket.on("presence:offline", ({ userId }) => setOnlineUsers((current) => {
-      const next = new Set(current); next.delete(userId); return next;
-    }));
-    socket.on("typing:update", (event) => {
-      const current = selectedRef.current;
-      if (event.conversationId !== current?.id || event.userId === user.id) return;
-      setTypingUser(event.isTyping ? current.participant.name : null);
-    });
-    socket.on("message:new", (message) => {
-      setConversations((current) => current.map((item) => item.id === message.conversationId
-        ? { ...item, lastMessage: message, updatedAt: message.createdAt }
-        : item).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)));
-      if (message.conversationId === selectedRef.current?.id) {
-        setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
-        setTypingUser(null);
-        if (message.senderId !== user.id && document.visibilityState === "visible") {
-          socket.emit("message:read", { conversationId: message.conversationId });
-        }
-      }
-    });
-    socket.on("message:read", ({ conversationId, readerId, readAt }) => {
-      if (conversationId !== selectedRef.current?.id || readerId === user.id) return;
-      setMessages((current) => current.map((message) => message.senderId === user.id ? { ...message, readAt } : message));
-    });
-    return () => {
-      socket.disconnect();
-      socketRef.current = null;
-      clearTimeout(typingTimer.current);
-    };
-    // The socket keeps one connection for the authenticated session; selected chat is read through selectedRef.
-  }, [token, user.id, onLogout, onTokenRefresh]);
-
-  useEffect(() => {
-    if (!selectedId) { setMessages([]); return; }
-    let active = true;
-    setMessages([]);
-    setTypingUser(null);
-    socketRef.current?.emit("conversation:join", { conversationId: selectedId }, (result) => {
-      if (!result?.success) setError(result?.message || "Could not join this conversation");
-    });
-    request(`/chat/conversations/${selectedId}/messages?limit=50`, { token })
-      .then((data) => {
-        if (!active) return;
-        setMessages(data.messages);
-        setNextBefore(data.nextBefore);
-        socketRef.current?.emit("message:read", { conversationId: selectedId });
-      })
-      .catch((requestError) => { if (active) setError(requestError.message); });
-    return () => { active = false; };
-  }, [selectedId, token]);
-
-  useEffect(() => {
-    messagesEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, selectedId]);
-
-  const visibleConversations = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-    if (!normalized) return conversations;
-    return conversations.filter((item) => `${item.participant.name} ${item.participant.email}`.toLowerCase().includes(normalized));
-  }, [conversations, search]);
-
-  const openPerson = async (person) => {
-    setError("");
-    try {
-      const result = await request("/chat/conversations", {
-        token,
-        method: "POST",
-        body: JSON.stringify({ participantId: person.id }),
-      });
-      const list = await refreshConversations();
-      const conversation = list.find((item) => item.id === result.conversation.id) || result.conversation;
-      setSelected(conversation);
-      setMobileSidebarOpen(false);
-      setSearch("");
-    } catch (requestError) { setError(requestError.message); }
-  };
-
-  const loadEarlier = async () => {
-    if (!selectedId || !nextBefore || busy) return;
+  const report = async (operation, successText) => {
     setBusy(true);
+    setError("");
+    setNotice("");
     try {
-      const data = await request(`/chat/conversations/${selectedId}/messages?limit=50&before=${encodeURIComponent(nextBefore)}`, { token });
-      setMessages((current) => [...data.messages, ...current]);
-      setNextBefore(data.nextBefore);
-    } catch (requestError) { setError(requestError.message); }
-    finally { setBusy(false); }
-  };
-
-  const sendMessage = (event) => {
-    event.preventDefault();
-    const content = draft.trim();
-    if (!content || !selectedId || socketStatus !== "connected") return;
-    setDraft("");
-    socketRef.current.emit("typing:set", { conversationId: selectedId, isTyping: false });
-    socketRef.current.emit("message:send", { conversationId: selectedId, content }, (result) => {
-      if (!result?.success) {
-        setDraft(content);
-        setError(result?.message || "Message could not be sent");
-      }
-    });
-  };
-
-  const updateDraft = (value) => {
-    setDraft(value);
-    if (!selectedId || !socketRef.current) return;
-    socketRef.current.emit("typing:set", { conversationId: selectedId, isTyping: Boolean(value.trim()) });
-    clearTimeout(typingTimer.current);
-    if (value.trim()) {
-      typingTimer.current = setTimeout(() => {
-        socketRef.current?.emit("typing:set", { conversationId: selectedId, isTyping: false });
-      }, 1200);
+      const result = await operation();
+      if (result?.data?.user) onUserUpdated(result.data.user);
+      setNotice(successText);
+      return result;
+    } catch (requestError) {
+      setError(requestError.message);
+      return null;
+    } finally {
+      setBusy(false);
     }
   };
 
-  const selectConversation = (conversation) => {
-    setSelected(conversation);
-    setMobileSidebarOpen(false);
-    setError("");
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    await report(() => api("/users/me", send("PATCH", { name }, token)), "Profile updated.");
   };
 
-  const signOut = () => {
-    socketRef.current?.disconnect();
+  const changePassword = async (event) => {
+    event.preventDefault();
+    const result = await report(() => api("/users/me/password", send("PATCH", passwords, token)), "Password changed. Other sessions have been signed out.");
+    if (result) setPasswords({ currentPassword: "", newPassword: "" });
+  };
+
+  const logout = async () => {
+    await api("/auth/logout", { method: "POST", token }).catch(() => {});
     onLogout();
   };
 
   return (
-    <main className="chat-shell">
-      <aside className={`sidebar ${mobileSidebarOpen ? "sidebar-open" : ""}`}>
-        <div className="sidebar-top">
-          <a className="brand" href="#home"><span className="brand-mark">c</span> chirp</a>
-          <button className="icon-button compose-button" onClick={() => document.querySelector(".people-search")?.focus()} title="Find someone" aria-label="Find someone">＋</button>
+    <div className="dashboard-layout">
+      <aside className="sidebar">
+        <a className="brand" href="/" aria-label="Account API console"><span className="brand-icon">A</span><span>account<span className="brand-muted">.api</span></span></a>
+        <div className="side-label">WORKSPACE</div>
+        <nav className="side-nav">
+          <button className={page === "overview" ? "active" : ""} onClick={() => setPage("overview")}><span>◫</span> Overview</button>
+          <button className={page === "profile" ? "active" : ""} onClick={() => setPage("profile")}><span>◉</span> My account</button>
+          {user.role === "ADMIN" && <button className={page === "users" ? "active" : ""} onClick={() => setPage("users")}><span>♙</span> User management</button>}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="mini-user"><span className="avatar">{user.name.slice(0, 1).toUpperCase()}</span><span><b>{user.name}</b><small>{user.role.toLowerCase()}</small></span><button title="Sign out" onClick={logout}>↗</button></div>
+          <a className="docs-link" href="/api/docs/" target="_blank" rel="noreferrer">Open API documentation <span>↗</span></a>
         </div>
-        <div className="workspace-label"><span className="workspace-swatch">✳</span><div><strong>My workspace</strong><small>Personal space</small></div><span className="chevron">⌄</span></div>
-        <label className="search-box"><span>⌕</span><input className="people-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a person or chat" /><kbd>⌘ K</kbd></label>
-
-        {search.trim() && <div className="list-section"><div className="section-heading">PEOPLE <span>{people.length}</span></div>{people.map((person) => <button className="person-row" key={person.id} onClick={() => openPerson(person)}><Avatar name={person.name} online={onlineUsers.has(person.id)} /><span className="person-meta"><strong>{person.name}</strong><small>{person.email}</small></span><span className="person-add">↗</span></button>)}</div>}
-
-        <div className="list-section chats-section"><div className="section-heading">MESSAGES <button title="New message" onClick={() => document.querySelector(".people-search")?.focus()}>＋</button></div>
-          {visibleConversations.length === 0 ? <div className="empty-sidebar">{search ? "No matching conversations." : "Start a conversation by finding someone above."}</div> : visibleConversations.map((conversation) => <button className={`conversation-row ${selectedId === conversation.id ? "conversation-active" : ""}`} key={conversation.id} onClick={() => selectConversation(conversation)}><Avatar name={conversation.participant.name} online={onlineUsers.has(conversation.participant.id)} /><span className="conversation-meta"><strong>{conversation.participant.name}</strong><small>{conversation.lastMessage?.content || "Say hello 👋"}</small></span><span className="conversation-time">{conversation.lastMessage ? formatTime(conversation.lastMessage.createdAt) : ""}</span></button>)}
-        </div>
-
-        <div className="sidebar-bottom"><div className="connection-state"><span className={`connection-dot ${socketStatus}`} />{socketStatus === "connected" ? "Connected" : socketStatus === "connecting" ? "Connecting…" : "Reconnecting…"}</div><button className="profile-chip" onClick={signOut}><Avatar name={user.name} /><span><strong>{user.name}</strong><small>Sign out</small></span><span className="profile-menu">···</span></button></div>
       </aside>
 
-      <section className="chat-main">
-        {selected ? <>
-          <header className="chat-header"><button className="icon-button mobile-menu" onClick={() => setMobileSidebarOpen(true)} aria-label="Open conversations">☰</button><Avatar name={selected.participant.name} online={partnerOnline} large /><div className="header-person"><h1>{selected.participant.name}</h1><span className={partnerOnline ? "status-online" : "status-offline"}>{partnerOnline ? "Online now" : "Offline"}</span></div><div className="header-actions"><div className="secure-pill"><span>✳</span> PRIVATE CHAT</div><button className="icon-button header-more" aria-label="Conversation details">···</button></div></header>
-          <div className="message-area">
-            <div className="conversation-intro"><div className="intro-avatar"><Avatar name={selected.participant.name} large /></div><h2>You and {selected.participant.name}</h2><p>This is the beginning of your conversation.</p><span className="intro-private">✳ &nbsp; Messages are shared with these two participants</span></div>
-            {nextBefore && <button className="load-earlier" onClick={loadEarlier} disabled={busy}>{busy ? "Loading…" : "Load earlier messages"}</button>}
-            <div className="message-list">{messages.map((message, index) => {
-              const own = message.senderId === user.id;
-              const previous = messages[index - 1];
-              const showDate = !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
-              return <div key={message.id}>{showDate && <div className="date-divider"><span>{new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(message.createdAt))}</span></div>}<div className={`message-row ${own ? "message-own" : ""}`}>{!own && <Avatar name={selected.participant.name} small />}<div className="message-content"><div className="message-author">{own ? "You" : selected.participant.name}<span>{formatTime(message.createdAt)}</span></div><div className="message-bubble">{message.content}</div>{own && <div className={`message-receipt ${message.readAt ? "receipt-read" : ""}`}>{message.readAt ? "Seen" : "Sent"} <span>{message.readAt ? "✓✓" : "✓"}</span></div>}</div></div></div>;
-            })}{typingUser && <div className="typing-line"><span className="typing-dots"><i /><i /><i /></span>{typingUser} is typing</div>}<div ref={messagesEnd} /></div>
-          </div>
-          {error && <div className="chat-error" role="status">{error}<button onClick={() => setError("")}>×</button></div>}
-          <form className="composer" onSubmit={sendMessage}><div className="composer-box"><textarea value={draft} onChange={(event) => updateDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(event); } }} placeholder={`Message ${selected.participant.name}…`} maxLength={4000} rows={1} /><div className="composer-bottom"><span><kbd>↵</kbd> to send <span className="composer-separator">·</span> <kbd>⇧ ↵</kbd> for new line</span><span>{draft.length}/4000</span></div></div><button className="send-button" type="submit" disabled={!draft.trim() || socketStatus !== "connected"} aria-label="Send message">↗</button></form>
-        </> : <div className="welcome-pane"><button className="icon-button mobile-menu welcome-menu" onClick={() => setMobileSidebarOpen(true)} aria-label="Open conversations">☰</button><div className="welcome-art"><div className="art-bubble bubble-one">Hey there!</div><div className="art-bubble bubble-two">Good to see you ✳</div><div className="art-spark spark-one">✳</div><div className="art-spark spark-two">✦</div></div><h1>A little hello goes a long way.</h1><p>Pick a conversation or find someone new to message.</p><button className="button button-primary" onClick={() => document.querySelector(".people-search")?.focus()}>Find someone <span>↗</span></button></div>}
-      </section>
-    </main>
+      <main className="dashboard-main">
+        <header className="dashboard-header"><div><span className="breadcrumb">ACCOUNT API / {page.toUpperCase()}</span><h1>{page === "overview" ? "Overview" : page === "profile" ? "My account" : "User management"}</h1></div><div className="header-user"><i /> {user.email}</div></header>
+        <div className="dashboard-content">
+          {notice && <div className="notice" role="status">{notice}</div>}
+          {error && <div className="error-box" role="alert">{error}</div>}
+          {page === "overview" && <Overview user={user} onOpen={setPage} />}
+          {page === "profile" && <section className="content-grid">
+            <article className="panel profile-panel"><div className="panel-kicker">PERSONAL INFORMATION</div><h2>Your profile</h2><p className="panel-description">This information is attached to your API account.</p>
+              <form className="form-grid" onSubmit={saveProfile}><Field label="Full name" value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={100} required /><Field label="Email address" value={user.email} disabled /><div className="field"><span>Account role</span><div className="role-value">{user.role}</div></div><button className="primary-button compact" disabled={busy} type="submit">Save profile <span>→</span></button></form>
+            </article>
+            <article className="panel"><div className="panel-kicker">SECURITY</div><h2>Change password</h2><p className="panel-description">Your current password is required. Other refresh sessions are revoked after the change.</p>
+              <form className="form-grid" onSubmit={changePassword}><Field label="Current password" type="password" value={passwords.currentPassword} onChange={(event) => setPasswords((current) => ({ ...current, currentPassword: event.target.value }))} required /><Field label="New password" type="password" value={passwords.newPassword} onChange={(event) => setPasswords((current) => ({ ...current, newPassword: event.target.value }))} minLength={8} maxLength={72} required /><button className="secondary-button" disabled={busy} type="submit">Update password</button></form>
+            </article>
+          </section>}
+          {page === "users" && user.role === "ADMIN" && <UsersPanel token={token} setNotice={setNotice} setError={setError} />}
+        </div>
+      </main>
+    </div>
   );
 }
 
-function Avatar({ name, online = false, large = false, small = false }) {
-  const tone = (name.charCodeAt(0) || 65) % 5;
-  return <span className={`avatar avatar-${tone} ${large ? "avatar-large" : ""} ${small ? "avatar-small" : ""}`}>{initials(name)}{online && <i className="avatar-presence" />}</span>;
+function Overview({ user, onOpen }) {
+  const verified = Boolean(user.emailVerifiedAt);
+  return <>
+    <section className="welcome-card"><div><div className="welcome-label">YOUR IDENTITY WORKSPACE</div><h2>Welcome back, {user.name.split(" ")[0]}.</h2><p>Manage your account and access the authentication API tools connected to this service.</p></div><div className="welcome-monogram">{user.name.slice(0, 1).toUpperCase()}</div></section>
+    <section className="stat-grid"><article className="stat-card"><span>ACCOUNT STATUS</span><strong><i className="status-dot" /> Active</strong><small>Profile available to authenticated endpoints</small></article><article className="stat-card"><span>EMAIL</span><strong className="stat-email">{verified ? "Verified" : "Not verified"}</strong><small>{user.email}</small></article><article className="stat-card"><span>ACCESS ROLE</span><strong>{user.role}</strong><small>{user.role === "ADMIN" ? "Can manage user accounts" : "Standard account access"}</small></article></section>
+    <section className="panel quick-panel"><div className="panel-heading"><div><div className="panel-kicker">GET STARTED</div><h2>Account actions</h2></div></div><div className="action-row"><button onClick={() => onOpen("profile")}><span className="action-icon">◉</span><span><b>Update profile</b><small>Change your display name and password</small></span><i>→</i></button>{user.role === "ADMIN" && <button onClick={() => onOpen("users")}><span className="action-icon">♙</span><span><b>Manage users</b><small>Search users and update roles</small></span><i>→</i></button>}<a href="/api/docs/" target="_blank" rel="noreferrer"><span className="action-icon">⌘</span><span><b>Explore the API</b><small>View routes and request examples</small></span><i>↗</i></a></div></section>
+  </>;
+}
+
+function UsersPanel({ token, setNotice, setError }) {
+  const [search, setSearch] = useState("");
+  const [users, setUsers] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [busy, setBusy] = useState(false);
+
+  const loadUsers = useCallback(async (page = 1, term = search) => {
+    setBusy(true);
+    setError("");
+    try {
+      const query = new URLSearchParams({ page: String(page), limit: "20", search: term, sort: "createdAt", order: "desc" });
+      const response = await api(`/admin/users?${query}`, { token });
+      setUsers(response.data.users);
+      setPagination(response.data.pagination);
+    } catch (requestError) { setError(requestError.message); }
+    finally { setBusy(false); }
+  }, [search, setError, token]);
+
+  useEffect(() => { loadUsers(1, ""); }, []);
+
+  const updateRole = async (entry) => {
+    setError("");
+    try {
+      await api(`/admin/users/${entry.id}`, send("PATCH", { role: entry.role === "ADMIN" ? "USER" : "ADMIN" }, token));
+      setNotice(`Updated ${entry.email}'s role.`);
+      await loadUsers(pagination.page);
+    } catch (requestError) { setError(requestError.message); }
+  };
+
+  const removeUser = async (entry) => {
+    if (!window.confirm(`Permanently delete ${entry.email}?`)) return;
+    setError("");
+    try {
+      await api(`/admin/users/${entry.id}`, { method: "DELETE", token });
+      setNotice(`Deleted ${entry.email}.`);
+      await loadUsers(pagination.page);
+    } catch (requestError) { setError(requestError.message); }
+  };
+
+  return <section className="panel users-panel"><div className="panel-heading"><div><div className="panel-kicker">ADMINISTRATION</div><h2>Accounts <span className="count-badge">{pagination.total}</span></h2></div><form className="search-form" onSubmit={(event) => { event.preventDefault(); loadUsers(1, search); }}><input aria-label="Search users" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or email" /><button type="submit">Search</button></form></div>
+    <div className="table-wrap"><table><thead><tr><th>USER</th><th>ROLE</th><th>EMAIL STATUS</th><th>CREATED</th><th>ACTIONS</th></tr></thead><tbody>{users.map((entry) => <tr key={entry.id}><td><span className="table-user"><i>{entry.name.slice(0, 1).toUpperCase()}</i><span><b>{entry.name}</b><small>{entry.email}</small></span></span></td><td><span className={`role-pill ${entry.role === "ADMIN" ? "admin" : ""}`}>{entry.role}</span></td><td>{entry.emailVerifiedAt ? <span className="verified">Verified</span> : <span className="unverified">Pending</span>}</td><td>{new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(entry.createdAt))}</td><td><div className="row-actions"><button onClick={() => updateRole(entry)}>{entry.role === "ADMIN" ? "Demote" : "Make admin"}</button><button className="danger-text" onClick={() => removeUser(entry)}>Delete</button></div></td></tr>)}</tbody></table>{!users.length && <div className="empty-state">{busy ? "Loading accounts…" : "No accounts found."}</div>}</div>
+    <div className="pagination"><span>Page {pagination.page} of {Math.max(pagination.pages, 1)}</span><div><button disabled={busy || pagination.page <= 1} onClick={() => loadUsers(pagination.page - 1)}>Previous</button><button disabled={busy || pagination.page >= pagination.pages} onClick={() => loadUsers(pagination.page + 1)}>Next</button></div></div>
+  </section>;
 }
 
 export default function App() {
-  const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey));
+  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [authNotice, setAuthNotice] = useState("");
-  const [resetToken] = useState(() => {
-    const url = new URL(window.location.href);
-    return url.pathname === "/reset-password" ? url.searchParams.get("token") : null;
-  });
-
-  const logout = useCallback(() => {
-    if (token) request("/auth/logout", { method: "POST", token }).catch(() => {});
-    sessionStorage.removeItem(tokenKey);
-    setToken(null);
-    setUser(null);
-    setLoading(false);
-  }, [token]);
+  const [booting, setBooting] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [emailToken, setEmailToken] = useState(null);
+  const [resetToken, setResetToken] = useState(null);
 
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.pathname === "/reset-password") window.history.replaceState({}, "", "/");
-    if (url.pathname !== "/verify-email" || !url.searchParams.has("token")) return;
-    const oneTimeToken = url.searchParams.get("token");
-    window.history.replaceState({}, "", "/");
-    request("/auth/verify-email", { method: "POST", body: JSON.stringify({ token: oneTimeToken }) })
-      .then(() => setAuthNotice("Email verified. You can sign in now."))
-      .catch((error) => setAuthNotice(error.message));
+    if (url.pathname === "/verify-email") {
+      setEmailToken(url.searchParams.get("token"));
+      window.history.replaceState({}, "", "/");
+    } else if (url.pathname === "/reset-password") {
+      setResetToken(url.searchParams.get("token"));
+      window.history.replaceState({}, "", "/");
+    }
   }, []);
 
   useEffect(() => {
     let active = true;
     const restore = async () => {
       try {
-        if (!token) {
-          const session = await refreshAccessToken();
-          if (!active) return;
-          const data = await request("/users/me", { token: session.token });
-          sessionStorage.setItem(tokenKey, session.token);
-          setToken(session.token);
-          setUser(data.user);
-          return;
+        let accessToken = token;
+        if (!accessToken) {
+          const session = await api("/auth/refresh", send("POST", {}));
+          accessToken = session.data.token;
         }
+        let response;
         try {
-          const data = await request("/users/me", { token });
-          if (active) setUser(data.user);
-        } catch (error) {
-          if (error.status !== 401) throw error;
-          const session = await refreshAccessToken();
-          const data = await request("/users/me", { token: session.token });
-          if (active) {
-            sessionStorage.setItem(tokenKey, session.token);
-            setToken(session.token);
-            setUser(data.user);
-          }
+          response = await api("/users/me", { token: accessToken });
+        } catch (requestError) {
+          if (requestError.status !== 401) throw requestError;
+          const session = await api("/auth/refresh", send("POST", {}));
+          accessToken = session.data.token;
+          response = await api("/users/me", { token: accessToken });
         }
+        if (!active) return;
+        sessionStorage.setItem(TOKEN_KEY, accessToken);
+        setToken(accessToken);
+        setUser(response.data.user);
       } catch {
         if (active) {
-          sessionStorage.removeItem(tokenKey);
+          sessionStorage.removeItem(TOKEN_KEY);
           setToken(null);
           setUser(null);
         }
-      } finally {
-        if (active) setLoading(false);
-      }
+      } finally { if (active) setBooting(false); }
     };
     restore();
     return () => { active = false; };
-  }, [token]);
-
-  const refreshToken = useCallback((nextToken) => {
-    sessionStorage.setItem(tokenKey, nextToken);
-    setToken(nextToken);
   }, []);
 
-  const authenticated = (nextUser, nextToken) => {
-    refreshToken(nextToken);
+  const login = (nextUser, nextToken) => {
+    sessionStorage.setItem(TOKEN_KEY, nextToken);
+    setToken(nextToken);
     setUser(nextUser);
   };
 
-  if (loading) return <div className="app-loading"><span className="loading-mark">c</span><span>Getting your space ready…</span></div>;
-  if (!token || !user) return <AuthScreen onAuthenticated={authenticated} initialNotice={authNotice} resetToken={resetToken} />;
-  return <ChatApp user={user} token={token} onLogout={logout} onTokenRefresh={refreshToken} />;
+  const logout = useCallback(() => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    setToken(null);
+    setUser(null);
+    setNotice("You have signed out.");
+  }, []);
+
+  if (booting) return <div className="loading-screen"><span className="brand-icon">A</span><p>Connecting to your account…</p></div>;
+  if (!token || !user) return <AuthPage onLogin={login} notice={notice} emailToken={emailToken} resetToken={resetToken} />;
+  return <Dashboard key={user.id} user={user} token={token} onUserUpdated={setUser} onLogout={logout} />;
 }

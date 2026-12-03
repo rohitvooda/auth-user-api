@@ -5,5 +5,5 @@ node_modules
 !.env.example
 
 /generated/prisma
-/client/dist
 /.playwright-mcp
+/client/dist

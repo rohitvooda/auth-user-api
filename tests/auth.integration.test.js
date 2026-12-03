@@ -5,6 +5,12 @@ import prisma from "../src/config/database.js";
 
 describe("authentication and account security", () => {
   const email = `api-test-${crypto.randomUUID()}@example.test`;
+  it("serves interactive API documentation", async () => {
+    const docs = await request(app).get("/api/docs/");
+    expect(docs.status).toBe(200);
+    expect(docs.text).toContain("Swagger UI");
+  });
+
   beforeAll(async () => {
     const [{ name }] = await prisma.$queryRaw`SELECT current_database() AS name`;
     if (name !== "auth_user_api_test") throw new Error("Refusing integration tests outside the dedicated test database");
